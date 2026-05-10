@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>किसान AI - मिट्टी का साथी</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans Devanagari', 'Baloo 2', sans-serif;
+    background: linear-gradient(160deg, #e8f5e9 0%, #fffde7 100%);
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: 100%;
+    background: linear-gradient(90deg, #2d6a2d 60%, #4caf50 100%);
+    padding: 18px 24px 14px; display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 2px 16px rgba(45,106,45,0.18); position: sticky; top: 0; z-index: 10;
+  }
+  .header-icon { font-size: 2.2rem; }
+  .header-text h1 { font-family: 'Baloo 2', sans-serif; font-size: 1.5rem; font-weight: 800; color: #fff; }
+  .header-text p { font-size: 0.78rem; color: #c8e6c9; }
+  .chat-container {
+    width: 100%; max-width: 480px; flex: 1;
+    display: flex; flex-direction: column;
+    padding: 18px 12px 170px; gap: 14px;
+  }
+  .bubble-wrap { display: flex; flex-direction: column; gap: 4px; animation: fadeUp 0.35s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px);} to { opacity:1; transform:translateY(0);} }
+  .bubble-wrap.user { align-items: flex-end; }
+  .bubble-wrap.ai { align-items: flex-start; }
+  .bubble {
+    max-width: 82%; padding: 12px 16px; border-radius: 20px;
+    font-size: 0.98rem; line-height: 1.6; box-shadow: 0 4px 24px rgba(45,106,45,0.10);
+  }
+  .bubble.user { background: #2d6a2d; color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.ai { background: #fff; color: #1b3a1b; border-bottom-left-radius: 4px; border: 1.5px solid #c8e6c9; }
+  .photo-bubble { max-width: 82%; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(45,106,45,0.10); }
+  .photo-bubble img { width: 100%; max-width: 220px; height: auto; display: block; border-radius: 16px; }
+  .ai-avatar { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .ai-avatar span { font-size: 1.4rem; }
+  .ai-avatar .name { font-size: 0.75rem; color: #2d6a2d; font-weight: 600; }
+  .typing {
+    display: flex; gap: 5px; align-items: center;
+    padding: 12px 18px; background: #fff; border-radius: 20px;
+    border-bottom-left-radius: 4px; border: 1.5px solid #c8e6c9; width: fit-content;
+  }
+  .typing span { width: 8px; height: 8px; background: #4caf50; border-radius: 50%; animation: bounce 1.1s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.18s; }
+  .typing span:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0);} 40%{transform:translateY(-7px);} }
+  .quick-questions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 0; max-width: 480px; width: 100%; }
+  .quick-btn {
+    background: #fff; border: 1.5px solid #4caf50; color: #2d6a2d;
+    border-radius: 20px; padding: 6px 14px; font-size: 0.82rem;
+    font-family: 'Noto Sans Devanagari', sans-serif; cursor: pointer;
+    transition: background 0.18s, color 0.18s; font-weight: 600;
+  }
+  .quick-btn:hover { background: #4caf50; color: #fff; }
+  .input-area {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #fff; border-top: 2px solid #c8e6c9;
+    padding: 10px 16px 18px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 -4px 20px rgba(45,106,45,0.08); z-index: 20; align-items: center;
+  }
+  .photo-preview-bar {
+    display: none; align-items: center; gap: 10px;
+    background: #f1f8e9; border-radius: 12px; padding: 8px 12px;
+    width: 100%; max-width: 400px; border: 1.5px solid #c8e6c9;
+  }
+  .photo-preview-bar img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
+  .preview-info { flex: 1; font-size: 0.82rem; color: #2d6a2d; font-weight: 600; }
+  .remove-photo {
+    background: #ffebee; border: none; border-radius: 50%;
+    width: 28px; height: 28px; cursor: pointer; color: #c62828;
+    display: flex; align-items: center; justify-content: center; font-size: 1rem;
+  }
+  .input-wrap { flex: 1; max-width: 400px; width: 100%; display: flex; gap: 8px; align-items: flex-end; }
+  .camera-btn {
+    background: linear-gradient(135deg, #f9a825, #f57f17);
+    border: none; border-radius: 50%; width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1.3rem; flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(249,168,37,0.35);
+  }
+  textarea {
+    flex: 1; border: 2px solid #c8e6c9; border-radius: 16px;
+    padding: 10px 14px; font-size: 0.97rem;
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    resize: none; min-height: 44px; max-height: 100px;
+    outline: none; color: #1b3a1b; background: #f9fbe7;
+  }
+  textarea:focus { border-color: #4caf50; }
+  .send-btn {
+    background: linear-gradient(135deg, #2d6a2d, #4caf50);
+    border: none; border-radius: 50%; width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 12px rgba(76,175,80,0.3);
+  }
+  .send-btn svg { width: 22px; height: 22px; fill: #fff; }
+  .welcome-card {
+    background: linear-gradient(135deg, #2d6a2d, #388e3c);
+    border-radius: 20px; padding: 22px 20px; color: #fff;
+    box-shadow: 0 6px 24px rgba(45,106,45,0.20);
+  }
+  .welcome-card h2 { font-family: 'Baloo 2', sans-serif; font-size: 1.25rem; font-weight: 800; margin-bottom: 6px; }
+  .welcome-card p { font-size: 0.9rem; color: #c8e6c9; line-height: 1.6; }
+  .emoji-big { font-size: 2.5rem; margin-bottom: 8px; display: block; }
+  .photo-tip {
+    background: linear-gradient(90deg, #fff8e1, #fff3cd);
+    border: 1.5px solid #f9a825; border-radius: 14px;
+    padding: 10px 14px; font-size: 0.85rem; color: #7b4f00;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #fileInput { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-icon">🌾</div>
+  <div class="header-text">
+    <h1>किसान AI</h1>
+    <p>मिट्टी का डिजिटल साथी</p>
+  </div>
+</header>
+
+<div class="chat-container" id="chatContainer">
+  <div class="welcome-card">
+    <span class="emoji-big">🌱</span>
+    <h2>नमस्ते, किसान भाई!</h2>
+    <p>मुझसे पूछो — कौन सी फसल उगाएं, खाद कौन सी डालें, या फसल की <b>फोटो खींचो</b> — बीमारी और दवाई बताऊँगा!</p>
+  </div>
+  <div class="photo-tip">
+    📸 <span><b>नया फीचर!</b> 📸 बटन दबाओ → फसल की फोटो खींचो → AI बताएगा बीमारी और दवाई!</span>
+  </div>
+</div>
+
+<div class="quick-questions" id="quickQuestions">
+  <button class="quick-btn" onclick="sendQuick('मेरी मिट्टी काली है, क्या उगाऊं?')">🌑 काली मिट्टी</button>
+  <button class="quick-btn" onclick="sendQuick('गेहूं के लिए कौन सी खाद अच्छी है?')">🌾 गेहूं की खाद</button>
+  <button class="quick-btn" onclick="sendQuick('बरसात में कौन सी सब्जी लगाएं?')">🌧️ बरसात की फसल</button>
+  <button class="quick-btn" onclick="sendQuick('फसल में कीड़े लग गए, क्या करूं?')">🐛 कीड़े की समस्या</button>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event)">
+
+<div class="input-area">
+  <div class="photo-preview-bar" id="photoPreviewBar">
+    <img id="previewThumb" src="" alt="preview">
+    <div class="preview-info">📸 फोटो तैयार — Send करें!</div>
+    <button class="remove-photo" onclick="removePhoto()">✕</button>
+  </div>
+  <div class="input-wrap">
+    <button class="camera-btn" onclick="document.getElementById('fileInput').click()">📸</button>
+    <textarea id="userInput" placeholder="सवाल लिखें या 📸 से फोटो खींचें..." rows="1"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="send-btn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const GEMINI_API_KEY = 'AIzaSyCTEg68XV-5g-u3ZIdmQs-2RJm9mr4jUTs';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+
+const chatContainer = document.getElementById('chatContainer');
+const userInput = document.getElementById('userInput');
+const quickQuestions = document.getElementById('quickQuestions');
+const photoPreviewBar = document.getElementById('photoPreviewBar');
+const previewThumb = document.getElementById('previewThumb');
+
+let selectedImageBase64 = null;
+let selectedImageType = null;
+let chatHistory = [];
+
+const systemPrompt = `Aap ek expert Indian agricultural AI assistant hain jiska naam "Kisan AI" hai.
+Aap sirf Hindi mein jawab dete hain (Devanagari script mein).
+Aap kisanon ki madad karte hain:
+- Mitti ke prakar ke anusar fasal suggest karna
+- Fasal ki bimariyon ki pehchaan karna aur dawai suggest karna
+- Paudhe sukh jaane, peele padne, keede lagne ka ilaaj batana
+- Khad aur paani ki salah
+- Mausam ke anusar kheti ki salah
+
+Agar koi photo bheje toh:
+1. Bimari/samasya pehchano
+2. Karan clearly batao
+3. Chemical aur organic dono dawai batao
+4. Kaise lagaen aur kab lagaen batao
+5. Aage kaise bachein batao
+
+Jawab hamesha saral Hindi mein, emojis ke saath, clear points mein.`;
+
+function renderMarkdown(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.+)$/gm,'<b style="font-size:1rem;color:#2d6a2d">$1</b>')
+    .replace(/^## (.+)$/gm,'<b style="font-size:1.05rem;color:#2d6a2d">$1</b>')
+    .replace(/^# (.+)$/gm,'<b style="font-size:1.1rem;color:#2d6a2d">$1</b>')
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/\*(.+?)\*/g,'<i>$1</i>')
+    .replace(/^[\*\-] (.+)$/gm,'• $1')
+    .replace(/^---$/gm,'<hr style="border:none;border-top:1px solid #c8e6c9;margin:6px 0">')
+    .replace(/\n/g,'<br>');
+}
+
+function handlePhotoSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  selectedImageType = file.type;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    selectedImageBase64 = e.target.result.split(',')[1];
+    previewThumb.src = e.target.result;
+    photoPreviewBar.style.display = 'flex';
+    userInput.placeholder = 'कुछ पूछें या सीधे Send करें...';
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function removePhoto() {
+  selectedImageBase64 = null;
+  selectedImageType = null;
+  photoPreviewBar.style.display = 'none';
+  userInput.placeholder = 'सवाल लिखें या 📸 से फोटो खींचें...';
+}
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text && !selectedImageBase64) return;
+
+  quickQuestions.style.display = 'none';
+
+  if (selectedImageBase64) {
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap user';
+    const photoEl = document.createElement('div');
+    photoEl.className = 'photo-bubble';
+    photoEl.innerHTML = `<img src="data:${selectedImageType};base64,${selectedImageBase64}">`;
+    wrap.appendChild(photoEl);
+    if (text) {
+      const tb = document.createElement('div');
+      tb.className = 'bubble user';
+      tb.textContent = text;
+      wrap.appendChild(tb);
+    }
+    chatContainer.appendChild(wrap);
+  } else {
+    appendBubble(text, 'user');
+  }
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+
+  const parts = [];
+  if (selectedImageBase64) {
+    parts.push({ inlineData: { mimeType: selectedImageType, data: selectedImageBase64 } });
+  }
+  parts.push({ text: text || 'इस फसल/पौधे की फोटो देखकर बताओ — क्या बीमारी है? कौन सी दवाई लगाऊं?' });
+
+  chatHistory.push({ role: 'user', parts });
+
+  userInput.value = '';
+  autoResize(userInput);
+  removePhoto();
+
+  const typingEl = showTyping();
+
+  try {
+    const messages = [
+      { role: 'user', parts: [{ text: systemPrompt }] },
+      { role: 'model', parts: [{ text: 'समझ गया! मैं किसान AI हूँ और हिंदी में मदद करूँगा।' }] },
+      ...chatHistory
+    ];
+
+    const response = await fetch(GEMINI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: messages })
+    });
+
+    const data = await response.json();
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'माफ करें, कुछ गड़बड़ हो गई।';
+
+    typingEl.remove();
+    chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+    appendBubble(reply, 'ai');
+  } catch (err) {
+    typingEl.remove();
+    appendBubble('❌ नेटवर्क में समस्या है। कृपया दोबारा कोशिश करें।', 'ai');
+  }
+}
+
+function sendQuick(text) { userInput.value = text; sendMessage(); }
+
+function appendBubble(text, type) {
+  const wrap = document.createElement('div');
+  wrap.className = `bubble-wrap ${type}`;
+  if (type === 'ai') {
+    const av = document.createElement('div');
+    av.className = 'ai-avatar';
+    av.innerHTML = '<span>🌾</span><span class="name">किसान AI</span>';
+    wrap.appendChild(av);
+  }
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${type}`;
+  if (type === 'ai') {
+    bubble.innerHTML = renderMarkdown(text);
+  } else {
+    bubble.textContent = text;
+  }
+  wrap.appendChild(bubble);
+  chatContainer.appendChild(wrap);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function showTyping() {
+  const wrap = document.createElement('div');
+  wrap.className = 'bubble-wrap ai';
+  const av = document.createElement('div');
+  av.className = 'ai-avatar';
+  av.innerHTML = '<span>🌾</span><span class="name">किसान AI</span>';
+  wrap.appendChild(av);
+  const t = document.createElement('div');
+  t.className = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  wrap.appendChild(t);
+  chatContainer.appendChild(wrap);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+  return wrap;
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+</script>
+</body>
+</html>
+
